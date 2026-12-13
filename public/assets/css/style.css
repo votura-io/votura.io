@@ -81,6 +81,10 @@
   --fig-vector: #C3C8FF;
   --fig-fill: rgb(85 82 255 / 0.4);
   --fig-ghost: rgb(195 200 255 / 0.5);
+  --fig-band: rgb(85 82 255 / 0.16);
+  --fig-tile-1: rgb(85 82 255 / 0.4);
+  --fig-tile-2: rgb(140 141 255 / 0.6);
+  --fig-tile-3: rgb(195 200 255 / 0.82);
 
   --font-display: "Sora", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-text: "Source Serif 4", ui-serif, Georgia, Cambria, "Times New Roman", serif;
@@ -104,6 +108,10 @@
   --fig-vector: #FFFFFF;
   --fig-fill: rgb(255 255 255 / 0.2);
   --fig-ghost: rgb(255 255 255 / 0.6);
+  --fig-band: rgb(255 255 255 / 0.14);
+  --fig-tile-1: rgb(255 255 255 / 0.28);
+  --fig-tile-2: rgb(255 255 255 / 0.5);
+  --fig-tile-3: rgb(255 255 255 / 0.85);
 }
 
 /* Blueprint (logo E): white line mark on deep indigo. */
@@ -119,6 +127,10 @@
   --fig-vector: #FFFFFF;
   --fig-fill: rgb(185 168 255 / 0.26);
   --fig-ghost: rgb(255 255 255 / 0.5);
+  --fig-band: rgb(185 168 255 / 0.2);
+  --fig-tile-1: rgb(185 168 255 / 0.35);
+  --fig-tile-2: rgb(185 168 255 / 0.6);
+  --fig-tile-3: rgb(255 255 255 / 0.85);
 }
 
 /* --------------------------------------------------------------------------
@@ -277,6 +289,7 @@ a:hover {
 
 .site-nav ul {
   display: flex;
+  align-items: center;
   gap: clamp(1.25rem, 3vw, 2.5rem);
   margin: 0;
   padding: 0;
@@ -298,6 +311,18 @@ a:hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.45em;
+}
+
+.site-nav .nav-icon {
+  display: flex;
+  padding: 0.6875rem;
+  margin-inline: -0.6875rem;
+  border-radius: var(--radius);
+}
+
+.site-nav .nav-icon svg {
+  width: 1.375rem;
+  height: 1.375rem;
 }
 
 @media (max-width: 40rem) {
@@ -391,12 +416,12 @@ a:hover {
   border-color: var(--on-field);
 }
 
-/* The lattice figure */
-.lattice-figure {
+/* The hero figure: lattices and multivariate quadratics, drawn by main.js */
+.hero-figure {
   margin: 0;
 }
 
-.lattice-frame {
+.figure-frame {
   position: relative;
   width: 100%;
   max-width: 30rem;
@@ -404,20 +429,21 @@ a:hover {
   margin-inline: auto;
 }
 
-.lattice-frame canvas {
+.figure-frame canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.lattice-figure figcaption {
+.hero-figure figcaption {
   max-width: 30rem;
   margin: 0.75rem auto 0;
   color: var(--on-field-muted);
   font-size: 0.9375rem;
   font-style: italic;
   text-align: center;
+  text-wrap: balance;
 }
 
 /* --------------------------------------------------------------------------
@@ -474,7 +500,8 @@ a:hover {
   background: var(--accent);
 }
 
-.card-list h3 {
+.card-list h3,
+.family-list h3 {
   margin: 0 0 0.5rem;
   font-family: var(--font-display);
   font-size: 1.25rem;
@@ -483,14 +510,47 @@ a:hover {
   letter-spacing: -0.01em;
 }
 
-.card-list p {
+.card-list p,
+.family-list p {
   margin: 0;
   color: var(--on-field-muted);
   text-wrap: pretty;
 }
 
+/* Post-quantum families: a small figure (drawn by main.js) above each, across the full width */
+.family-list {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 3rem clamp(2rem, 4vw, 3.5rem);
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .family-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.family-figure {
+  position: relative;
+  width: 100%;
+  max-width: 17rem;
+  aspect-ratio: 1 / 1;
+  margin-bottom: 1.25rem;
+}
+
+.family-figure canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 /* Contact */
-.contact-lead {
+.contact-lead,
+.section-lead {
   max-width: 32em;
   margin: 0;
   color: var(--on-field-muted);
@@ -632,7 +692,8 @@ a:hover {
   }
   .site-nav,
   .actions,
-  .lattice-figure,
+  .hero-figure,
+  .family-figure,
   .copy,
   .skip-link {
     display: none;

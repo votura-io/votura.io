@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Regenerate every derived brand asset from the logo SVGs in brand/:
 #   brand/<name>/web/  favicon.svg, favicon.ico, apple-touch-icon.png,
-#                      icon-192.png, icon-512.png, og-image.png, site.webmanifest
+#                      icon-192.png, icon-512.png, og-image.png, site.webmanifest,
+#                      figure.svg (still of the hero figure, shown without JavaScript)
 #   brand/<name>/github-avatar.png (512x512 profile picture for GitHub etc.)
-#   public/assets/img/lattice.svg (still of the lattice, shown without JavaScript)
 # then re-applies the active brand to public/ with set-brand.sh.
 #
-# Only needed after changing a logo or brand color. Requires node, rsvg-convert
-# (brew install librsvg), magick (brew install imagemagick) and Google Chrome
-# (set CHROME=/path/to/chrome if it is not in the default macOS location).
+# Only needed after changing a logo, a brand color or the hero figure. Requires
+# node, rsvg-convert (brew install librsvg), magick (brew install imagemagick)
+# and Google Chrome (set CHROME=/path/to/chrome if it is not in the default
+# macOS location).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"

@@ -13,16 +13,17 @@ public/                  the website: this folder is what gets deployed
   index.html, 404.html
   _headers               security headers (read by Netlify; Cloudflare Pages uses the same format)
   assets/css/            style.css (color and type tokens at the top), noscript.css
-  assets/js/main.js      copy button, footer year, lattice animation
+  assets/js/main.js      copy button, footer year, the animated figures (a message encrypted bit by
+                         bit; lattices, multivariate quadratics, hash functions)
   assets/fonts/          Sora and Source Serif 4, SIL Open Font License 1.1
-  assets/img/lattice.svg still of the lattice for visitors without JavaScript
+  assets/img/figure.svg  still of the hero figure for visitors without JavaScript
   favicons, og-image.png, site.webmanifest, robots.txt, sitemap.xml, .well-known/security.txt
 brand/                   logo kit: tribar/, monolith/, blueprint/
                          (SVG logos, generated web icons, github-avatar.png)
 scripts/
   serve.py               local preview with the production headers
   set-brand.sh           switch the whole site to another logo
-  build-assets.sh        regenerate icons, avatars and social images from the SVGs
+  build-assets.sh        regenerate icons, avatars, social images and the figure still
   brand.mjs              logo geometry and generators used by build-assets.sh
 docs/deployment.md       hosting, DNS and email setup
 netlify.toml             Netlify settings: publish public/, no build step, 404 page
@@ -39,7 +40,7 @@ Then open <http://localhost:8765>. The server applies the headers from `public/_
 
 ## Content
 
-All of the copy is in `public/index.html`: the hero, *What we do* (`#services`) and *Get in touch* (`#contact`). Keep it free of claims that need evidence (clients, team, numbers) until each one can be backed.
+All of the copy is in `public/index.html`: the hero, *Post-quantum cryptography* (`#post-quantum`), *What we do* (`#services`) and *Get in touch* (`#contact`). Keep it free of claims that need evidence (clients, team, numbers) until each one can be backed.
 
 - Analytics, embeds or external fonts must also be allowed in the Content-Security-Policy in `public/_headers`; otherwise browsers block them.
 - `public/.well-known/security.txt` expires on 2027-10-14 (RFC 9116 requires an expiry date). Renew it every year.
@@ -49,7 +50,7 @@ All of the copy is in `public/index.html`: the hero, *What we do* (`#services`) 
 The site uses the **Tribar** logo (B from the logo concepts). The other two shortlisted logos, Monolith and Blueprint, stay in `brand/` together with their color themes.
 
 - `scripts/set-brand.sh <tribar|monolith|blueprint>` switches the whole site to another logo, including the HTML, favicons, social image and manifest.
-- `scripts/build-assets.sh` regenerates icons, avatars and social images after a logo or color change. It needs `node`, `rsvg-convert`, ImageMagick and Google Chrome.
+- `scripts/build-assets.sh` regenerates icons, avatars, social images and the still of the hero figure after a logo, color or figure change. It needs `node`, `rsvg-convert`, ImageMagick and Google Chrome.
 - `brand/tribar/github-avatar.png` is the 512×512 profile picture for GitHub and similar services.
 
 ## Deployment

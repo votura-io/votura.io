@@ -5,7 +5,8 @@
 // their path data and writes:
 //   brand/<name>/web/favicon.svg        favicon (mark enlarged for small sizes)
 //   brand/<name>/web/site.webmanifest   web app manifest with the brand color
-//   public/assets/img/lattice.svg       still of the lattice figure, shown without JavaScript
+//   brand/<name>/web/figure.svg         still of the hero figure, shown without JavaScript
+//                                       (set-brand.sh copies it to public/assets/img/)
 //   <tmp>/<name>-touch.svg              full-bleed icon for apple-touch-icon.png
 //   <tmp>/<name>-avatar.svg             profile picture, rendered to brand/<name>/github-avatar.png
 //   <tmp>/og-<name>.html                1200x630 page, screenshotted to og-image.png
@@ -73,85 +74,125 @@ export function inlineLockup() {
   ].join('');
 }
 
-// Lagrange–Gauss reduction on the hexagonal lattice, in exact integer
-// coordinates (same algorithm as public/assets/js/main.js).
-const H = Math.sqrt(3) / 2;
-const ip = (u, v) => 2 * u[0] * v[0] + u[0] * v[1] + u[1] * v[0] + 2 * u[1] * v[1];
-const toPlane = (v) => [v[0] + v[1] / 2, v[1] * H];
-function reduce(b1, b2) {
-  const bases = [[b1, b2]];
-  for (let guard = 0; guard < 64; guard += 1) {
-    if (ip(b2, b2) < ip(b1, b1)) [b1, b2] = [b2, b1];
-    const mu = Math.floor((2 * ip(b1, b2) + ip(b1, b1)) / (2 * ip(b1, b1)));
-    if (mu === 0) break;
-    b2 = [b2[0] - mu * b1[0], b2[1] - mu * b1[1]];
-    bases.push([b1, b2]);
-  }
-  return bases;
+// The hero figure as a still, as public/assets/js/main.js draws it part way
+// through encrypting "Hi Alice": each character above its 8 bits (a tile for 1, a
+// point for 0), the first five already encrypted with the key (their bytes shown
+// in hexadecimal), and the key's band over the sixth, with rings on the bits it
+// flips. Above, the quantum computer that will try to read the result.
+const FIGURE_COLORS = {
+  // ink: lines, points and text; band: the key; tiles: the 1-bits (brightest last)
+  tribar: { ink: '#C3C8FF', point: 0.55, ghost: 0.5, fill: ['#5552FF', 0.4], band: ['#5552FF', 0.26], tiles: [['#5552FF', 0.4], ['#8C8DFF', 0.6], ['#C3C8FF', 0.82]] },
+  monolith: { ink: '#FFFFFF', point: 0.6, ghost: 0.6, fill: ['#FFFFFF', 0.2], band: ['#FFFFFF', 0.22], tiles: [['#FFFFFF', 0.28], ['#FFFFFF', 0.5], ['#FFFFFF', 0.85]] },
+  blueprint: { ink: '#FFFFFF', point: 0.55, ghost: 0.5, fill: ['#B9A8FF', 0.26], band: ['#B9A8FF', 0.32], tiles: [['#B9A8FF', 0.35], ['#B9A8FF', 0.6], ['#FFFFFF', 0.85]] },
+};
+
+// A fixed pseudo-random sequence (mulberry32), so that the still never changes between builds.
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-// The lattice figure as a still: the starting basis (dashed) and the reduced basis.
-function latticeSvg() {
+function figureSvg(brand) {
+  const color = FIGURE_COLORS[brand];
+  const field = BRANDS[brand].field;
   const size = 480;
-  const s = size / 12;
-  const start = [[2, 1], [3, 2]];
-  const bases = reduce(...start);
-  const corners = bases.flatMap(([a, b]) => [a, b, [a[0] + b[0], a[1] + b[1]]].map(toPlane)).concat([[0, 0]]);
-  const xs = corners.map((p) => p[0]);
-  const ys = corners.map((p) => p[1]);
-  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  const ox = size / 2 - cx * s;
-  const oy = size / 2 + cy * s;
-  const X = (p) => (ox + p[0] * s).toFixed(1);
-  const Y = (p) => (oy - p[1] * s).toFixed(1);
+  const f = (n) => n.toFixed(1);
   const out = [];
-  for (let j = -20; j <= 20; j += 1) {
-    for (let i = -20; i <= 20; i += 1) {
-      const x = ox + (i + j / 2) * s;
-      const y = oy - j * H * s;
-      const d = Math.hypot(x - size / 2, y - size / 2) / (size / 2);
-      if (d >= 0.98) continue;
-      const fade = d < 0.55 ? 1 : 1 - (d - 0.55) / 0.43;
-      out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.8" fill-opacity="${(0.55 * fade * fade).toFixed(3)}"/>`);
+  const display = `font-family="Sora, 'Avenir Next', 'Helvetica Neue', Arial, sans-serif"`;
+  const serif = `font-family="'Source Serif 4', Georgia, serif" font-style="italic"`;
+
+  // The quantum computer: plates, cables, and the chip in its holder (as in main.js).
+  const x = size / 2;
+  const plates = [0.095, 0.082, 0.07, 0.058, 0.046].map((h) => h * size);
+  const gap = 0.032 * size;
+  const level = (i) => 0.028 * size + i * gap;
+  const last = level(plates.length - 1);
+  const chipY = last + 0.04 * size;
+  out.push(`<defs><radialGradient id="glow"><stop offset="0" stop-color="${color.tiles[1][0]}" stop-opacity="0.45"/><stop offset="1" stop-color="${color.tiles[1][0]}" stop-opacity="0"/></radialGradient></defs>`);
+  out.push(`<path d="M${x} 0V${f(last)}" stroke="${color.ink}" stroke-opacity="${color.ghost}"/>`);
+  const cables = [];
+  for (let i = 0; i < plates.length - 1; i += 1) {
+    const [a, b, w] = [level(i) + 2, level(i + 1) - 1, plates[i + 1]];
+    [-0.8, -0.5, -0.2, 0.2, 0.5, 0.8].forEach((k, n) => {
+      const bend = (n % 2 ? 1 : -1) * Math.min(3, w * 0.06);
+      const pts = Array.from({ length: 13 }, (_, j) => {
+        const u = j / 12;
+        return `${f(x + k * w + bend * Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.3) / 0.4))))} ${f(a + (b - a) * u)}`;
+      });
+      cables.push(`<path d="M${pts.join('L')}" stroke-opacity="${n % 2 ? 0.3 : 0.42}"/>`);
+    });
+  }
+  out.push(`<g fill="none" stroke="${color.ink}" stroke-linecap="round">${cables.join('')}</g>`);
+  plates.forEach((rx, i) => {
+    const y = level(i);
+    const ry = rx * 0.22;
+    out.push(`<path d="M${f(x + rx)} ${f(y + 2.5)}A${f(rx)} ${f(ry)} 0 0 1 ${f(x - rx)} ${f(y + 2.5)}" fill="none" stroke="${color.ink}" stroke-opacity="${(0.9 * color.ghost).toFixed(2)}"/>`);
+    out.push(`<ellipse cx="${x}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${field}"/>`);
+    out.push(`<ellipse cx="${x}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${color.fill[0]}" fill-opacity="${(0.6 * color.fill[1]).toFixed(2)}" stroke="${color.ink}" stroke-opacity="0.85"/>`);
+    const [a0, a1] = [Math.PI * 0.3, Math.PI * 0.7];
+    out.push(`<path d="M${f(x + rx * Math.cos(a0))} ${f(y + ry * Math.sin(a0))}A${f(rx)} ${f(ry)} 0 0 1 ${f(x + rx * Math.cos(a1))} ${f(y + ry * Math.sin(a1))}" fill="none" stroke="${color.ink}" stroke-width="1.5"/>`);
+    if (i > 0) [-0.8, -0.5, -0.2, 0.2, 0.5, 0.8].forEach((k) => out.push(`<circle cx="${f(x + k * rx)}" cy="${f(y + ry * 0.55)}" r="1" fill="${color.ink}" fill-opacity="0.7"/>`));
+  });
+  const c = 0.018 * size;
+  out.push(`<circle cx="${x}" cy="${f(chipY)}" r="${f(0.085 * size)}" fill="url(#glow)"/>`);
+  out.push(`<path d="M${f(x - c * 0.6)} ${f(last + 2)}V${f(chipY - c)}M${f(x + c * 0.6)} ${f(last + 2)}V${f(chipY - c)}" stroke="${color.ink}" stroke-opacity="0.85"/>`);
+  out.push(`<rect x="${f(x - c)}" y="${f(chipY - c)}" width="${f(2 * c)}" height="${f(2 * c)}" fill="${field}" stroke="${color.ink}" stroke-opacity="0.85"/>`);
+  for (let j = 0; j < 3; j += 1) for (let i = 0; i < 3; i += 1) out.push(`<circle cx="${f(x + (i - 1) * c * 0.6)}" cy="${f(chipY + (j - 1) * c * 0.6)}" r="${f(c * 0.13)}" fill="${color.ink}" fill-opacity="${[0.9, 0.5, 0.75][(i + j) % 3]}"/>`);
+  out.push(`<text x="${f(x + 0.11 * size)}" y="${f(chipY - 0.03 * size)}" ${serif} font-size="14.4" fill="${color.ink}" fill-opacity="0.75" dominant-baseline="central">quantum computer</text>`);
+
+  // The message: "Hi Alice", its first five characters encrypted with a random key.
+  const message = 'Hi Alice';
+  const N = 8;
+  const random = seeded(2026);
+  const key = Array.from({ length: N }, () => Math.floor(random() * 256));
+  const done = 5; // columns already encrypted; the key's band is over this one
+  const cell = 0.058 * size;
+  const x0 = size / 2 - (N * cell) / 2;
+  const y0 = 0.36 * size;
+  const bit = (byte, row) => (byte >> (N - 1 - row)) & 1;
+  const half = cell * 0.27;
+  const [tone, opacity] = color.tiles[2];
+  const kx = x0 + done * cell;
+  out.push(`<rect x="${f(kx)}" y="${f(y0 - cell * 0.35)}" width="${f(cell)}" height="${f(N * cell + cell * 0.7)}" fill="${color.band[0]}" fill-opacity="${color.band[1]}" stroke="${color.ink}" stroke-opacity="0.5"/>`);
+  const tiles = [];
+  const points = [];
+  const rings = [];
+  for (let col = 0; col < N; col += 1) {
+    const cx = x0 + (col + 0.5) * cell;
+    const plain = message.charCodeAt(col);
+    const value = col < done ? plain ^ key[col] : plain;
+    if (col < done) out.push(`<text x="${f(cx)}" y="${f(y0 - cell * 0.82)}" ${display} font-size="${f(cell * 0.42)}" font-weight="500" fill="${color.ink}" fill-opacity="0.85" text-anchor="middle" dominant-baseline="central">${value.toString(16).toUpperCase().padStart(2, '0')}</text>`);
+    else out.push(`<text x="${f(cx)}" y="${f(y0 - cell * 0.82)}" ${display} font-size="${f(cell * 0.72)}" font-weight="600" fill="${color.ink}" text-anchor="middle" dominant-baseline="central">${message[col]}</text>`);
+    for (let row = 0; row < N; row += 1) {
+      const cy = y0 + (row + 0.5) * cell;
+      if (bit(value, row)) tiles.push(`M${f(cx - half)} ${f(cy - half)}h${f(2 * half)}v${f(2 * half)}h${f(-2 * half)}z`);
+      else points.push(`<circle cx="${f(cx)}" cy="${f(cy)}" r="1.6"/>`);
+      if (col === done && bit(key[col], row)) rings.push(`<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(cell * 0.4)}"/>`);
     }
   }
-  const quad = ([a, b]) => {
-    const [p, q] = [toPlane(a), toPlane(b)];
-    const r = [p[0] + q[0], p[1] + q[1]];
-    return `M${X([0, 0])} ${Y([0, 0])}L${X(p)} ${Y(p)}L${X(r)} ${Y(r)}L${X(q)} ${Y(q)}Z`;
-  };
-  const [r1, r2] = bases[bases.length - 1].map(toPlane);
-  const arrow = (p) => {
-    const [x0, y0, x1, y1] = [ox, oy, ox + p[0] * s, oy - p[1] * s];
-    const len = Math.hypot(x1 - x0, y1 - y0);
-    const [ux, uy] = [(x1 - x0) / len, (y1 - y0) / len];
-    const head = Math.min(10, len * 0.35);
-    const wing = head * 0.42;
-    const f = (n) => n.toFixed(1);
-    return `<path d="M${f(x0)} ${f(y0)}L${f(x1 - ux * head * 0.7)} ${f(y1 - uy * head * 0.7)}" stroke="#fff" stroke-width="1.75" stroke-linecap="round"/>`
-      + `<path d="M${f(x1)} ${f(y1)}L${f(x1 - ux * head - uy * wing)} ${f(y1 - uy * head + ux * wing)}L${f(x1 - ux * head + uy * wing)} ${f(y1 - uy * head - ux * wing)}Z" fill="#fff"/>`;
-  };
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}">`,
-    `<g fill="#fff">${out.join('')}</g>`,
-    `<path d="${quad(start)}" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="1.25" stroke-dasharray="4 5"/>`,
-    `<path d="${quad(bases[bases.length - 1])}" fill="#fff" fill-opacity="0.18"/>`,
-    arrow(r1),
-    arrow(r2),
-    `<circle cx="${X([0, 0])}" cy="${Y([0, 0])}" r="3.3" fill="#fff"/>`,
-    '</svg>\n',
-  ].join('');
+  out.push(`<path d="${tiles.join('')}" fill="${tone}" fill-opacity="${opacity}"/>`);
+  out.push(`<g fill="${color.ink}" fill-opacity="${color.point}">${points.join('')}</g>`);
+  out.push(`<g fill="none" stroke="${color.ink}" stroke-opacity="0.85">${rings.join('')}</g>`);
+  const bottom = y0 + N * cell;
+  out.push(`<text x="${f(kx + cell / 2)}" y="${f(bottom + cell * 0.8)}" ${serif} font-size="14.4" fill="${color.ink}" fill-opacity="0.75" text-anchor="middle" dominant-baseline="central">key</text>`);
+  out.push(`<text x="${size / 2}" y="${f(bottom + cell * 1.65)}" ${serif} font-size="15.8" fill="${color.ink}" fill-opacity="0.75" text-anchor="middle" dominant-baseline="central">encrypting it with a key</text>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}">${out.join('')}</svg>\n`;
 }
 
 function ogHtml(brand) {
   const fonts = pathToFileURL(join(ROOT, 'public/assets/fonts')).href;
-  const lattice = pathToFileURL(join(ROOT, 'public/assets/img/lattice.svg')).href;
   const lockup = inlineLockup()
     .replace('class="lockup"', 'class="lockup" width="420"')
     .replace(/ display="none"/g, '');
   return `<!doctype html><html lang="en" data-brand="${brand}"><head><meta charset="utf-8"><style>
 @font-face { font-family: Sora; src: url("${fonts}/sora-latin.woff2") format("woff2"); font-weight: 100 800; }
+@font-face { font-family: "Source Serif 4"; font-style: italic; src: url("${fonts}/source-serif-4-italic-latin.woff2") format("woff2"); }
 html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
 body { position: relative; background: ${BRANDS[brand].field}; color: #fff; font-family: Sora, sans-serif; }
 .lockup { position: absolute; top: 88px; left: 88px; height: auto; }
@@ -161,8 +202,8 @@ body { position: relative; background: ${BRANDS[brand].field}; color: #fff; font
 .mark--monolith, .wordmark { fill: #fff; }
 .t1 { fill: ${TRIBAR_TONES_ON_DARK[0]}; } .t2 { fill: ${TRIBAR_TONES_ON_DARK[1]}; } .t3 { fill: ${TRIBAR_TONES_ON_DARK[2]}; }
 h1 { position: absolute; left: 88px; bottom: 92px; width: 640px; margin: 0; font-size: 62px; font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; }
-img { position: absolute; top: 35px; right: 10px; width: 560px; height: 560px; }
-</style></head><body>${lockup}<h1>Cryptography, from proof to production.</h1><img src="${lattice}" alt=""></body></html>\n`;
+.figure { position: absolute; top: 55px; right: 10px; width: 520px; height: 520px; }
+</style></head><body>${lockup}<h1>Cryptography, from proof to production.</h1>${figureSvg(brand).replace('<svg ', '<svg class="figure" ')}</body></html>\n`;
 }
 
 function manifest(brand) {
@@ -186,12 +227,12 @@ if (process.argv[2] === '--lockup') {
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [root, tmp] = process.argv.slice(2);
   if (!root || !tmp) throw new Error('usage: node scripts/brand.mjs <project-root> <tmp-dir>');
-  writeFileSync(join(root, 'public/assets/img/lattice.svg'), latticeSvg());
   for (const brand of Object.keys(BRANDS)) {
     const web = join(root, 'brand', brand, 'web');
     mkdirSync(web, { recursive: true });
     writeFileSync(join(web, 'favicon.svg'), icon(brand, { large: true }));
     writeFileSync(join(web, 'site.webmanifest'), manifest(brand));
+    writeFileSync(join(web, 'figure.svg'), figureSvg(brand));
     writeFileSync(join(tmp, `${brand}-touch.svg`), icon(brand, { bleed: true }));
     writeFileSync(join(tmp, `${brand}-avatar.svg`), icon(brand, { avatar: true }));
     writeFileSync(join(tmp, `og-${brand}.html`), ogHtml(brand));

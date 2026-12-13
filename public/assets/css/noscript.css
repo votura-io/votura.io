@@ -1,4 +1,9 @@
-/* Loaded only when JavaScript is off: a still of the lattice instead of the animation. */
-.lattice-frame {
-  background: url("../img/lattice.svg") center / contain no-repeat;
+/* Loaded only when JavaScript is off: a still of the hero figure instead of the animation. */
+.figure-frame {
+  background: url("../img/figure.svg") center / contain no-repeat;
+}
+
+/* The figures of the post-quantum families are drawn only by JavaScript. */
+.family-figure {
+  display: none;
 }

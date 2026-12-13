@@ -15,3 +15,7 @@ Third-party components:
   see public/assets/fonts/OFL-Sora.txt
 - Source Serif 4 font (public/assets/fonts/source-serif-4-*.woff2), SIL Open
   Font License 1.1, see public/assets/fonts/OFL-SourceSerif4.txt
+- GitHub icon (inline SVG in public/index.html and public/404.html): the
+  mark-github icon from Octicons 19.43.0 by GitHub Inc., MIT License, see
+  public/assets/img/MIT-Octicons.txt. The GitHub logo is a trademark of
+  GitHub, Inc.; it is used only to link to Votura's GitHub organization.
